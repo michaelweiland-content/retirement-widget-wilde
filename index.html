@@ -1,0 +1,416 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ASU Retirement Mastery: Module 1</title>
+    <script>
+        var API = null;
+        function findAPI(win) {
+            while ((win.API == null) && (win.parent != null) && (win.parent != win)) { win = win.parent; }
+            API = win.API;
+        }
+        function initSCORM() {
+            findAPI(window);
+            if (API) { API.LMSInitialize(""); }
+        }
+        function completeSCORM() {
+            if (API) {
+                API.LMSSetValue("cmi.core.lesson_status", "completed");
+                API.LMSCommit("");
+                API.LMSFinish("");
+            }
+        }
+    </script>
+    <style>
+        :root { 
+            --asu-maroon: #8C1D40; 
+            --asu-gold: #FFC627; 
+            --asu-white: #FFFFFF;
+            --asu-black: #191919;
+            --asu-gray: #747474;
+            --success: #166534;
+            --error: #B91D1D;
+        }
+        body { font-family: 'Arial', sans-serif; background: #f4f4f4; color: var(--asu-black); margin: 0; padding: 20px; line-height: 1.6; }
+        .wrapper { max-width: 1150px; margin: 0 auto; background: var(--asu-white); border-radius: 8px; box-shadow: 0 4px 12px rgba(0,0,0,0.15); overflow: hidden; border-top: 8px solid var(--asu-maroon); }
+        
+        nav { display: flex; background: #eeeeee; border-bottom: 2px solid #ddd; }
+        .tab-btn { flex: 1; padding: 20px; border: none; cursor: pointer; font-weight: bold; font-size: 1.1rem; text-transform: uppercase; background: #eee; transition: 0.3s; color: var(--asu-maroon); border-bottom: 4px solid transparent; }
+        .tab-btn.active { background: var(--asu-white); border-bottom-color: var(--asu-maroon); color: var(--asu-maroon); }
+        
+        .tab-content { display: none; padding: 40px; }
+        .tab-content.active { display: block; animation: fadeIn 0.4s; }
+
+        .layout { display: grid; grid-template-columns: 1fr 320px; gap: 30px; }
+        .sidebar { background: var(--asu-maroon); color: white; padding: 25px; border-radius: 8px; height: fit-content; position: sticky; top: 20px; }
+        .sidebar h3 { border-bottom: 2px solid var(--asu-gold); padding-bottom: 10px; margin-top: 0; color: var(--asu-gold); font-size: 1.4rem; }
+        .term { margin-bottom: 15px; font-size: 0.95rem; line-height: 1.4; }
+        .term b { display: block; color: var(--asu-gold); margin-bottom: 3px; }
+
+        details { background: #f0f0f0; border: 1px solid #ccc; border-radius: 4px; margin: 15px 0; }
+        summary { padding: 12px; font-weight: bold; cursor: pointer; color: var(--asu-maroon); list-style: none; display: flex; align-items: center; justify-content: space-between; }
+        summary::after { content: '▼'; font-size: 0.8rem; }
+        details[open] summary::after { content: '▲'; }
+
+        .keystroke-explorer { background: #333; color: white; padding: 20px; border-top: 2px solid var(--asu-maroon); }
+        .calc-screen { background: #a4b0af; color: #1a1a1a; font-family: 'Courier New', monospace; padding: 10px; border-radius: 4px; text-align: right; font-size: 1.5rem; font-weight: bold; margin-bottom: 15px; min-height: 35px; box-shadow: inset 0 2px 4px rgba(0,0,0,0.3); }
+        .btn-sim { display: inline-block; background: var(--asu-maroon); color: white; border-radius: 4px; padding: 8px 12px; font-weight: bold; border-bottom: 3px solid #5a1229; margin-right: 10px; }
+        .nav-btn { background: var(--asu-gold); color: black; border: none; padding: 8px 15px; border-radius: 4px; cursor: pointer; font-weight: bold; }
+        .explanation-text { font-style: italic; color: var(--asu-gold); margin-bottom: 10px; font-size: 0.9rem; }
+
+        .step-card { border: 2px solid #dee2e6; padding: 25px; border-radius: 8px; margin-bottom: 20px; background: #fff; }
+        .active-step { border-color: var(--asu-maroon); box-shadow: 0 0 10px rgba(140, 29, 64, 0.1); }
+        .locked { opacity: 0.4; pointer-events: none; filter: grayscale(1); }
+        
+        .math-container { 
+            background: #222; 
+            color: var(--asu-gold); 
+            padding: 20px; 
+            border-radius: 6px; 
+            text-align: center; 
+            margin: 15px 0; 
+            overflow-x: auto; 
+            display: flex; 
+            justify-content: center; 
+            align-items: center;
+            white-space: nowrap;
+        }
+        math { font-size: 1.25rem; font-family: "Cambria Math", serif; }
+
+        .sub-section { margin-top: 20px; padding-top: 20px; border-top: 2px dashed #eee; display: none; }
+
+        input { width: 100%; padding: 12px; margin: 10px 0; border: 2px solid #ccc; border-radius: 4px; font-size: 1.1rem; box-sizing: border-box; }
+        button.action-btn { width: 100%; padding: 16px; background: var(--asu-maroon); color: white; border: none; border-radius: 4px; font-weight: bold; cursor: pointer; text-transform: uppercase; font-size: 1rem; }
+        button.small-btn { padding: 10px; font-size: 0.9rem; margin-top: 5px; width: 100%; }
+        
+        .feedback { margin-top: 15px; padding: 15px; border-radius: 6px; display: none; line-height: 1.6; border: 2px solid transparent; }
+        .success { background: #ecfdf5; color: var(--success); border-color: var(--success); }
+        .error { background: #fef2f2; color: var(--error); border-color: var(--error); }
+        .attempt-tag { font-size: 0.85rem; background: #f0f0f0; padding: 4px 10px; border-radius: 4px; color: #444; font-weight: bold; }
+
+        @media (max-width: 900px) { .layout { grid-template-columns: 1fr; } .sidebar { position: static; } }
+    </style>
+</head>
+<body onload="initSCORM()">
+
+<div class="wrapper">
+    <nav role="tablist">
+        <button id="tab1" class="tab-btn active" onclick="showTab('lecture')" role="tab">1. The Lecture (The Why)</button>
+        <button id="tab2" class="tab-btn" onclick="showTab('lab')" role="tab">2. The Lab (The How)</button>
+    </nav>
+
+    <section id="lecture" class="tab-content active">
+        <h2 style="color: var(--asu-maroon);">What is Retirement?</h2>
+        <p>Most people think retirement is an age, but in this 100-level course, we define it differently: <strong>Retirement is a financial number.</strong> It is the point where you no longer <em>have</em> to work for money because your saved assets generate enough income to cover your lifestyle. Whether that happens at 40 or 70 depends entirely on the math we are about to study.</p>
+        
+        <h2 style="color: var(--asu-maroon);">The Why: Core Concepts</h2>
+        <p>Understanding the "Why" behind retirement saving requires mastering two fundamental forces:</p>
+        <ul>
+            <li><strong>Inflation (The Silent Killer):</strong> Because of the rising cost of goods, a dollar today will not buy a dollar's worth of groceries in 40 years. If we don't account for an inflation factor, your retirement savings will run out before you do.</li>
+            <li><strong>Compound Interest (The Magic of Time):</strong> This is the process where your interest earns interest. Starting to save in your 20s is vastly superior to starting in your 30s because your money has more time to "loop" and grow exponentially.</li>
+        </ul>
+
+        <h2 style="color: var(--asu-maroon);">Your BA II Plus Settings</h2>
+        <ul>
+            <li><strong>Step 1 (Inflation Adjusting):</strong> Set calculator to <strong>END Mode</strong>.</li>
+            <li><strong>Step 2 (Nest Egg):</strong> Set calculator to <strong>BEGIN Mode</strong>. Since you are retired and have no job, you need your first payment at the beginning of the year.</li>
+            <li><strong>Step 3 (Monthly Savings):</strong> Set calculator back to <strong>END Mode</strong>.</li>
+        </ul>
+
+        <h2 style="color: var(--asu-maroon);">The Step 2 Challenge: Inflation-Adjusted Return</h2>
+        <p>In Step 2, we use an <strong>Inflation-Adjusted Return</strong> (Real Rate). To find this, use the following formula:</p>
+        <div class="math-container">
+            <math xmlns="http://www.w3.org/1998/Math/MathML" display="block">
+                <mtext>Real Rate</mtext>
+                <mo>=</mo>
+                <mfenced open="[" close="]">
+                    <mrow>
+                        <mfrac>
+                            <mrow><mn>1</mn><mo>+</mo><mtext>Nominal Return</mtext></mrow>
+                            <mrow><mn>1</mn><mo>+</mo><mtext>Inflation Rate</mtext></mrow>
+                        </mfrac>
+                        <mo>-</mo>
+                        <mn>1</mn>
+                    </mrow>
+                </mfenced>
+                <mo>×</mo>
+                <mn>100</mn>
+            </math>
+        </div>
+        <p><strong>Example:</strong> If your return is 6% and inflation is 3%: [ (1.06 / 1.03) - 1 ] x 100 = <strong>2.9126%</strong></p>
+    </section>
+
+    <section id="lab" class="tab-content">
+        <div class="layout">
+            <main>
+                <div id="step1" class="step-card active-step">
+                    <div class="header-row"><strong>Step 1: Future Value of Income</strong><span id="att1" class="attempt-tag">Attempt 1/2</span></div>
+                    <p id="prompt1"></p>
+                    <div class="math-container">
+                        <math xmlns="http://www.w3.org/1998/Math/MathML" display="block">
+                            <mi>FV</mi><mo>=</mo><mi>PV</mi><mo>×</mo><msup><mrow><mo>(</mo><mn>1</mn><mo>+</mo><mi>r</mi><mo>)</mo></mrow><mi>n</mi></msup>
+                        </math>
+                    </div>
+                    <details>
+                        <summary>BA II Plus Keystroke Guide (END Mode)</summary>
+                        <div class="keystroke-explorer">
+                            <div class="explanation-text" id="exp1">Click 'Next' for sequence.</div>
+                            <div class="calc-screen" id="scr1">0.00</div>
+                            <div><span id="key1"></span> <button class="nav-btn" onclick="nextKey(1)">Next →</button></div>
+                        </div>
+                    </details>
+                    <label for="ans1">Calculated Future Income ($)</label>
+                    <input type="number" id="ans1">
+                    <button class="action-btn" onclick="validate(1)">Check Step 1</button>
+                    <div id="fb1" class="feedback"></div>
+                </div>
+
+                <div id="step2" class="step-card locked">
+                    <div class="header-row"><strong>Step 2: The Required Nest Egg</strong><span id="att2" class="attempt-tag">Attempt 1/2</span></div>
+                    <div id="part2A">
+                        <label><strong>Part A: Calculate your Inflation-Adjusted Return (Real Rate).</strong></label>
+                        <div class="math-container">
+                            <math xmlns="http://www.w3.org/1998/Math/MathML" display="block">
+                                <mtext>Real Rate</mtext><mo>=</mo>
+                                <mfenced open="[" close="]">
+                                    <mrow><mfrac><mn>1.06</mn><mn>1.03</mn></mfrac><mo>-</mo><mn>1</mn></mrow>
+                                </mfenced>
+                                <mo>×</mo><mn>100</mn>
+                            </math>
+                        </div>
+                        <input type="number" step="0.0001" id="ansRealRate">
+                        <button class="action-btn small-btn" onclick="validateRate()">Check Real Rate Calculation</button>
+                        <div id="fbRate" class="feedback"></div>
+                    </div>
+                    <div id="part2B" class="sub-section">
+                        <label><strong>Part B: Calculate Nest Egg</strong></label>
+                        <p id="prompt2"></p>
+                        <details>
+                            <summary>BA II Plus Keystroke Guide (BEGIN Mode)</summary>
+                            <div class="keystroke-explorer">
+                                <div class="explanation-text" id="exp2">Use 2.9126 for I/Y. Click 'Next'.</div>
+                                <div class="calc-screen" id="scr2">0.00</div>
+                                <div><span id="key2"></span> <button class="nav-btn" onclick="nextKey(2)">Next →</button></div>
+                            </div>
+                        </details>
+                        <label for="ans2">Total Nest Egg Needed ($)</label>
+                        <input type="number" id="ans2">
+                        <button class="action-btn" onclick="validate(2)">Check Step 2 Final</button>
+                        <div id="fb2" class="feedback"></div>
+                    </div>
+                </div>
+
+                <div id="step3" class="step-card locked">
+                    <div class="header-row"><strong>Step 3: Monthly Savings (PMT)</strong><span id="att3" class="attempt-tag">Attempt 1/2</span></div>
+                    <div class="math-container">
+                        <math xmlns="http://www.w3.org/1998/Math/MathML" display="block">
+                            <mi>PMT</mi><mo>=</mo>
+                            <mfrac>
+                                <mrow><mi>FV</mi><mo>×</mo><mi>i</mi></mrow>
+                                <mrow><msup><mrow><mo>(</mo><mn>1</mn><mo>+</mo><mi>i</mi><mo>)</mo></mrow><mi>n</mi></msup><mo>-</mo><mn>1</mn></mrow>
+                            </mfrac>
+                        </math>
+                    </div>
+                    <details>
+                        <summary>BA II Plus Keystroke Guide (END Mode)</summary>
+                        <div class="keystroke-explorer">
+                            <div class="explanation-text" id="exp3">Click 'Next' for sequence.</div>
+                            <div class="calc-screen" id="scr3">0.00</div>
+                            <div><span id="key3"></span> <button class="nav-btn" onclick="nextKey(3)">Next →</button></div>
+                        </div>
+                    </details>
+                    <label for="ans3">Monthly Savings Amount ($)</label>
+                    <input type="number" id="ans3">
+                    <button class="action-btn" onclick="validate(3)">Complete Module</button>
+                    <div id="fb3" class="feedback"></div>
+                </div>
+                <button id="resetBtn" style="display:none; background: #333; margin-top: 10px;" onclick="init()">Try New Scenario</button>
+            </main>
+
+            <aside class="sidebar">
+                <h3>Glossary of Terms</h3>
+                <div class="term"><b>PV (Present Value)</b> The amount of money needed today to maintain your current lifestyle.</div>
+                <div class="term"><b>FV (Future Value)</b> The amount of money needed in the future, adjusted for inflation or growth.</div>
+                <div class="term"><b>r (Inflation Rate)</b> The percentage that prices rise each year, reducing your purchasing power.</div>
+                <div class="term"><b>n (Time)</b> The number of years (or months) until you reach your goal.</div>
+                <div class="term"><b>The 4% Rule</b> A rule of thumb stating you can safely withdraw 4% of your total savings each year in retirement.</div>
+                <div class="term"><b>PMT (Payment)</b> The recurring monthly amount you contribute toward your goal.</div>
+                <div class="term"><b>i (Interest)</b> Your monthly investment return (Annual Return / 12).</div>
+            </aside>
+        </div>
+    </section>
+</div>
+
+<script>
+    let s = { pv: 0, rI: 0, n: 0, fv: 0, egg: 0, pmt: 0, att: [0,0,0], rateAtt: 0, realR: 2.9126 };
+    let currentKeyIdx = [0,0,0];
+
+    function showTab(id) {
+        document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+        document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+        document.getElementById(id).classList.add('active');
+    }
+
+    const keystrokes = [
+        [ // Step 1
+            { label: "2nd CLR TVM", scr: "0.00", exp: "Clear memory." },
+            { label: "Amount +/- PV", scr: "-PV", exp: "Current amount." },
+            { label: "I/Y", scr: "r", exp: "Inflation rate." },
+            { label: "Yrs N", scr: "N", exp: "Years." },
+            { label: "CPT FV", scr: "FV", exp: "Compute Future Value." }
+        ],
+        [ // Step 2
+            { label: "2nd BGN", scr: "END", exp: "Enter Menu." },
+            { label: "2nd SET", scr: "BGN", exp: "Toggle BEGIN Mode." },
+            { label: "2nd QUIT", scr: "0.00", exp: "Exit Menu." },
+            { label: "FV PMT", scr: "PMT", exp: "Step 1 result as income." },
+            { label: "2.9126 I/Y", scr: "2.91", exp: "Real Rate as I/Y." },
+            { label: "25 N", scr: "25.00", exp: "Retirement duration." },
+            { label: "CPT PV", scr: "PV", exp: "Compute Nest Egg." }
+        ],
+        [ // Step 3
+            { label: "2nd BGN", scr: "BGN", exp: "Enter Menu." },
+            { label: "2nd SET", scr: "END", exp: "Return to END Mode." },
+            { label: "2nd QUIT", scr: "0.00", exp: "Exit Menu." },
+            { label: "Egg FV", scr: "FV", exp: "Nest Egg as FV." },
+            { label: "7/12 = I/Y", scr: "0.58", exp: "Monthly return." },
+            { label: "Yrs*12 N", scr: "N", exp: "Total months." },
+            { label: "CPT PMT", scr: "PMT", exp: "Monthly savings." }
+        ]
+    ];
+
+    function nextKey(stepNum) {
+        const idx = stepNum - 1;
+        const keyData = keystrokes[idx];
+        const currentIdx = currentKeyIdx[idx];
+        const data = keyData[currentIdx];
+        document.getElementById(`scr${stepNum}`).innerText = data.scr;
+        document.getElementById(`exp${stepNum}`).innerText = data.exp;
+        document.getElementById(`key${stepNum}`).innerHTML = `<span class="btn-sim">${data.label}</span>`;
+        currentKeyIdx[idx] = (currentIdx + 1) % keyData.length;
+    }
+
+    function init() {
+        s.pv = Math.floor(Math.random() * 20000) + 40000;
+        s.rI = Math.round((Math.random() * 0.03 + 0.02) * 100) / 100;
+        s.n = Math.floor(Math.random() * 10) + 30;
+        s.fv = Math.round(s.pv * Math.pow(1 + s.rI, s.n));
+        let rr = (1.06 / 1.03) - 1; 
+        s.egg = Math.round(s.fv * ((1 - Math.pow(1 + rr, -25)) / rr) * (1 + rr));
+        let i = 0.07/12, m = s.n * 12;
+        s.pmt = Math.round((s.egg * i) / (Math.pow(1 + i, m) - 1));
+
+        document.getElementById('prompt1').innerHTML = `If I need <strong style="color:var(--asu-maroon)">$${s.pv.toLocaleString()}</strong> in <strong>${s.n}</strong> years, what is that with inflation? (Assume ${Math.round(s.rI*100)}%)`;
+        document.getElementById('prompt2').innerHTML = `You have just found that you need $${s.fv.toLocaleString()} per year. How much do we need at the <strong>beginning</strong> of retirement to fund this for 25 years?`;
+
+        keystrokes[0][1].label = `${s.pv} +/- PV`;
+        keystrokes[0][2].label = `${Math.round(s.rI*100)} I/Y`;
+        keystrokes[0][3].label = `${s.n} N`;
+        keystrokes[0][4].scr = s.fv.toLocaleString();
+        keystrokes[1][3].label = `${s.fv} PMT`;
+        keystrokes[1][6].scr = s.egg.toLocaleString();
+        keystrokes[2][3].label = `${s.egg} FV`;
+        keystrokes[2][5].label = `${s.n * 12} N`;
+        keystrokes[2][6].scr = s.pmt.toLocaleString();
+        
+        document.querySelectorAll('.step-card').forEach((c, idx) => {
+            c.classList.toggle('locked', idx > 0);
+            c.classList.toggle('active-step', idx === 0);
+        });
+        document.querySelectorAll('.feedback').forEach(f => { f.style.display = 'none'; f.className = 'feedback'; });
+        document.querySelectorAll('input').forEach(i => i.value = '');
+        document.getElementById('part2B').style.display = 'none';
+        s.rateAtt = 0; s.att = [0,0,0];
+    }
+
+    function validateRate() {
+        const userRate = parseFloat(document.getElementById('ansRealRate').value);
+        const fb = document.getElementById('fbRate');
+        s.rateAtt++;
+        fb.style.display = 'block';
+        if (Math.abs(userRate - 2.9126) <= 0.01) {
+            fb.className = 'feedback success';
+            fb.innerHTML = `<strong>Correct!</strong> Rate is 2.9126%.`;
+            revealPartB();
+        } else if (s.rateAtt < 2) {
+            fb.className = 'feedback error';
+            fb.innerHTML = `<strong>Incorrect.</strong> Attempt 1 of 2.`;
+        } else {
+            fb.className = 'feedback error';
+            fb.innerHTML = `<strong>Final Attempt: 2.9126%</strong>. Proceeding to Part B.`;
+            revealPartB();
+        }
+    }
+
+    function revealPartB() {
+        document.getElementById('part2B').style.display = 'block';
+        document.getElementById('part2A').style.opacity = '0.5';
+        document.getElementById('part2A').style.pointerEvents = 'none';
+    }
+
+    function validate(step) {
+        const fb = document.getElementById('fb'+step);
+        fb.style.display = 'block';
+        s.att[step-1]++;
+        let val = parseInt(document.getElementById('ans'+step).value);
+        let corr = (step===1?s.fv:(step===2?s.egg:s.pmt));
+        if (Math.abs(val - corr) <= 50) {
+            fb.className = 'feedback success';
+            fb.innerHTML = `<strong>Correct!</strong> $${corr.toLocaleString()}`;
+            proceed(step);
+        } else if (s.att[step-1] < 2) {
+            fb.className = 'feedback error';
+            fb.innerHTML = `<strong>Incorrect.</strong> Attempt 1 of 2.`;
+        } else {
+            fb.className = 'feedback error';
+            let mathStr = "";
+            if (step === 1) {
+                // FORCE NO-WRAP AND EXPLICIT PARENTHESES ALIGNMENT
+                mathStr = `
+                <div class="math-container">
+                    <math xmlns="http://www.w3.org/1998/Math/MathML" display="block">
+                        <mrow>
+                            <mi>FV</mi>
+                            <mo>=</mo>
+                            <mo>$</mo>
+                            <mn>${s.pv.toLocaleString()}</mn>
+                            <mo>×</mo>
+                            <msup>
+                                <mrow>
+                                    <mo>(</mo>
+                                    <mn>1</mn>
+                                    <mo>+</mo>
+                                    <mn>${s.rI}</mn>
+                                    <mo>)</mo>
+                                </mrow>
+                                <mn>${s.n}</mn>
+                            </msup>
+                        </mrow>
+                    </math>
+                </div>`;
+            } else if (step === 2) {
+                mathStr = `<div class="math-container"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><mi>PV</mi><mo>=</mo><mo>$</mo><mn>${s.fv.toLocaleString()}</mn><mo>×</mo><mfrac><mrow><mn>1</mn><mo>-</mo><msup><mrow><mo>(</mo><mn>1</mn><mo>+</mo><mn>0.029126</mn><mo>)</mo></mrow><mrow><mo>-</mo><mn>25</mn></mrow></msup></mrow><mrow><mn>0.029126</mn></mrow></mfrac><mo>×</mo><mrow><mo>(</mo><mn>1.029126</mn><mo>)</mo></mrow></mrow></math></div>`;
+            } else if (step === 3) {
+                let ir = (0.07/12).toFixed(6);
+                let nm = s.n * 12;
+                mathStr = `<div class="math-container"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><mi>PMT</mi><mo>=</mo><mfrac><mrow><mo>$</mo><mn>${s.egg.toLocaleString()}</mn><mo>×</mo><mn>${ir}</mn></mrow><mrow><msup><mrow><mo>(</mo><mn>1</mn><mo>+</mo><mn>${ir}</mn><mo>)</mo></mrow><mrow><mn>${nm}</mn></mrow></msup><mo>-</mo><mn>1</mn></mrow></mfrac></mrow></math></div>`;
+            }
+            fb.innerHTML = `<strong>Correct Answer: $${corr.toLocaleString()}</strong>${mathStr}`;
+            proceed(step);
+        }
+    }
+
+    function proceed(step) {
+        if(step < 3) {
+            document.getElementById('step'+(step+1)).classList.remove('locked');
+            document.getElementById('step'+(step+1)).classList.add('active-step');
+        } else {
+            completeSCORM();
+            document.getElementById('resetBtn').style.display = 'block';
+        }
+    }
+    init();
+</script>
+</body>
+</html>
